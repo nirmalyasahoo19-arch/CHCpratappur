@@ -141,7 +141,7 @@ const AiAssistant = () => {
 };
 
 const QRCodeDialog = ({ isOpen, onOpenChange, url }: { isOpen: boolean, onOpenChange: (open: boolean) => void, url: string }) => {
-    const qrCodeUrl = `https://api.qrserver.com/v1/create-qr-code/?data=${encodeURIComponent(url)}&size=200x200&bgcolor=ffffff`;
+    const qrCodeUrl = url ? `https://api.qrserver.com/v1/create-qr-code/?data=${encodeURIComponent(url)}&size=200x200&bgcolor=ffffff` : '';
 
     return (
         <AlertDialog open={isOpen} onOpenChange={onOpenChange}>
@@ -155,8 +155,14 @@ const QRCodeDialog = ({ isOpen, onOpenChange, url }: { isOpen: boolean, onOpenCh
                     </AlertDialogDescription>
                 </AlertDialogHeader>
                 <div className="flex items-center justify-center p-4 bg-white rounded-lg">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={qrCodeUrl} alt="QR Code" width="200" height="200" />
+                    {qrCodeUrl ? (
+                        /* eslint-disable-next-line @next/next/no-img-element */
+                        <img src={qrCodeUrl} alt="QR Code" width="200" height="200" />
+                    ) : (
+                        <div className="w-[200px] h-[200px] flex items-center justify-center">
+                            <Loader2 className="animate-spin" />
+                        </div>
+                    )}
                 </div>
                 <AlertDialogFooter>
                     <AlertDialogCancel>Close</AlertDialogCancel>
@@ -179,7 +185,15 @@ export default function Home() {
 
   useEffect(() => {
     setYear(new Date().getFullYear().toString());
-    setPageUrl(window.location.href);
+    const origin = window.location.origin;
+    if (origin.includes('localhost')) {
+      // In local dev, window.location.href might be localhost, which isn't phone-accessible.
+      // Firebase Studio provides a public URL in an env var.
+      const publicUrl = process.env.NEXT_PUBLIC_APP_URL || origin;
+      setPageUrl(publicUrl);
+    } else {
+      setPageUrl(window.location.href);
+    }
   }, []);
 
   const triggerConfetti = () => {
@@ -348,3 +362,5 @@ export default function Home() {
     </>
   );
 }
+
+    
