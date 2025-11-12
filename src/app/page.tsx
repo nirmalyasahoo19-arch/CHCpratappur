@@ -4,8 +4,17 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { aiHealthAssistant } from '@/ai/flows/ai-health-assistant';
-import { Loader2 } from 'lucide-react';
+import { Loader2, QrCode, Share2 } from 'lucide-react';
 import React, { useEffect, useRef, useState } from 'react';
+import {
+  AlertDialog,
+  AlertDialogContent,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogCancel,
+} from '@/components/ui/alert-dialog';
 
 // SVGs as React Components
 const CHCLogo = () => (
@@ -43,7 +52,7 @@ const NurseCharacter = () => (
 
 
 // Page Structure Components
-const Header = () => (
+const Header = ({ onShareClick }: { onShareClick: () => void }) => (
   <header className="flex flex-col sm:flex-row gap-5 items-center">
     <div className="w-[110px] h-[110px] bg-gradient-to-br from-primary to-accent rounded-[22px] flex items-center justify-center shadow-[0_10px_30px_rgba(11,124,204,0.15)] shrink-0">
       <CHCLogo />
@@ -53,9 +62,15 @@ const Header = () => (
       <p className="mt-1.5 text-muted-foreground text-center sm:text-left">PRATAPPUR, BALIAPAL, BALASORE — Pin - 756083 (Odisha)</p>
       <p className="text-sm text-muted-foreground text-center sm:text-left">Department of Health & Family Welfare — Govt. of Odisha</p>
     </div>
-    <div className="ml-auto hidden lg:block">
-      <div className="bg-gradient-to-r from-primary to-accent text-white px-3 py-1.5 rounded-full font-bold inline-block text-sm whitespace-nowrap">
-        Community Health Centre
+    <div className="ml-auto flex items-center gap-2">
+       <Button onClick={onShareClick} variant="outline" className="bg-transparent border-primary/20 hover:bg-primary/10 hidden sm:flex">
+          <Share2 className="mr-2" />
+          Share
+        </Button>
+      <div className="hidden lg:block">
+        <div className="bg-gradient-to-r from-primary to-accent text-white px-3 py-1.5 rounded-full font-bold inline-block text-sm whitespace-nowrap">
+          Community Health Centre
+        </div>
       </div>
     </div>
   </header>
@@ -125,6 +140,32 @@ const AiAssistant = () => {
     );
 };
 
+const QRCodeDialog = ({ isOpen, onOpenChange, url }: { isOpen: boolean, onOpenChange: (open: boolean) => void, url: string }) => {
+    const qrCodeUrl = `https://api.qrserver.com/v1/create-qr-code/?data=${encodeURIComponent(url)}&size=200x200&bgcolor=ffffff`;
+
+    return (
+        <AlertDialog open={isOpen} onOpenChange={onOpenChange}>
+            <AlertDialogContent>
+                <AlertDialogHeader>
+                    <AlertDialogTitle className="flex items-center gap-2">
+                        <QrCode /> Scan QR Code
+                    </AlertDialogTitle>
+                    <AlertDialogDescription>
+                        Scan this QR code with your phone's camera to open this website.
+                    </AlertDialogDescription>
+                </AlertDialogHeader>
+                <div className="flex items-center justify-center p-4 bg-white rounded-lg">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={qrCodeUrl} alt="QR Code" width="200" height="200" />
+                </div>
+                <AlertDialogFooter>
+                    <AlertDialogCancel>Close</AlertDialogCancel>
+                </AlertDialogFooter>
+            </AlertDialogContent>
+        </AlertDialog>
+    );
+};
+
 
 export default function Home() {
   const [year, setYear] = useState('');
@@ -133,9 +174,12 @@ export default function Home() {
   const feedbackInputRef = useRef<HTMLInputElement>(null);
   const contactFormRef = useRef<HTMLFormElement>(null);
   const confettiContainerRef = useRef<HTMLDivElement>(null);
+  const [isQrDialogOpen, setIsQrDialogOpen] = useState(false);
+  const [pageUrl, setPageUrl] = useState('');
 
   useEffect(() => {
     setYear(new Date().getFullYear().toString());
+    setPageUrl(window.location.href);
   }, []);
 
   const triggerConfetti = () => {
@@ -230,8 +274,9 @@ export default function Home() {
   return (
     <>
       <div ref={confettiContainerRef} className="fixed inset-0 pointer-events-none z-[999]" />
+      <QRCodeDialog isOpen={isQrDialogOpen} onOpenChange={setIsQrDialogOpen} url={pageUrl} />
       <main className="max-w-[1100px] mx-auto my-9 px-4 sm:px-7">
-        <Header />
+        <Header onShareClick={() => setIsQrDialogOpen(true)} />
 
         <div className="grid grid-cols-1 lg:grid-cols-[1fr_380px] gap-4 mt-5 items-start">
           
@@ -291,6 +336,12 @@ export default function Home() {
         </div>
 
         <footer className="mt-7 text-center text-muted-foreground text-sm">
+           <div className="flex items-center justify-center sm:hidden mb-4">
+               <Button onClick={() => setIsQrDialogOpen(true)} variant="outline" className="bg-transparent border-primary/20 hover:bg-primary/10">
+                  <Share2 className="mr-2" />
+                  Share this website
+                </Button>
+           </div>
           © {year} CHC Pratappur — Department of Health & Family Welfare, Govt. of Odisha • Built with care ❤️
         </footer>
       </main>
